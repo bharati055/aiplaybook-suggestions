@@ -1,0 +1,50 @@
+name: Suggest a resource
+description: Propose a free AI learning resource for human review (no automatic publishing).
+title: "[resource] "
+labels: ["suggestion", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping grow [aiplaybook.dev](https://aiplaybook.dev). A human runs the strict review checklist before anything is listed.
+        Drafts may land in private `_staging/` for review; do not paste paywalled or unverified pricing claims as fact.
+        This public repo is **issues only** — the catalog source of truth stays private.
+  - type: input
+    id: url
+    attributes:
+      label: Resource URL
+      description: Link to the official course, docs, repo, talk, or podcast page.
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why should it be listed?
+      description: Track, level, and what makes the free access worth calling out.
+    validations:
+      required: true
+  - type: dropdown
+    id: format_guess
+    attributes:
+      label: Format (your best guess)
+      options:
+        - course
+        - guide
+        - docs
+        - repo
+        - video
+        - talk
+        - podcast
+        - not sure
+  - type: checkboxes
+    id: logged_out
+    attributes:
+      label: Access check (optional — reviewer will repeat)
+      options:
+        - label: I checked logged out (or with a free account) that core content is reachable without payment.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Regional pricing, account requirements, or links to pricing evidence you found.

@@ -1,0 +1,84 @@
+# Thin public intake: label + comment; optionally dispatch to private aiplaybook.
+name: Forward suggestion
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  triage:
+    if: contains(join(github.event.issue.labels.*.name, ','), 'suggestion') || startsWith(github.event.issue.title, '[resource]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label, comment, and optional dispatch
+        uses: actions/github-script@v7
+        env:
+          DISPATCH_TOKEN: ${{ secrets.AIPLAYBOOK_DISPATCH_TOKEN }}
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || "";
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              labels: ["received"],
+            });
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: [
+                "Thanks for the suggestion.",
+                "",
+                "A maintainer (or the curator intake path) will triage this. Nothing is published automatically — drafts go to private `_staging/` for human review first.",
+                "",
+                "Site: https://aiplaybook.dev",
+              ].join("\n"),
+            });
+
+            function field(label) {
+              const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const re = new RegExp("###\\s+" + escaped + "\\s*\\n([\\s\\S]*?)(?=\\n###\\s+|$)");
+              const m = body.match(re);
+              return m ? m[1].trim() : "";
+            }
+
+            const resourceUrlMatch = field("Resource URL").match(/https?:\/\/\S+/);
+            const resource_url = resourceUrlMatch ? resourceUrlMatch[0] : "";
+            const why = field("Why should it be listed?");
+            const format_guess = field("Format (your best guess)");
+            const notes = field("Anything else?");
+
+            const token = process.env.DISPATCH_TOKEN;
+            if (!token) {
+              core.info("AIPLAYBOOK_DISPATCH_TOKEN unset; skipped repository_dispatch.");
+              return;
+            }
+            if (!resource_url) {
+              core.warning("No Resource URL parsed; skipped repository_dispatch.");
+              return;
+            }
+
+            const dispatchGithub = require("@actions/github").getOctokit(token);
+            await dispatchGithub.rest.repos.createDispatchEvent({
+              owner: "bharati055",
+              repo: "aiplaybook",
+              event_type: "suggestion_received",
+              client_payload: {
+                issue_number: String(issue.number),
+                issue_url: issue.html_url,
+                title: issue.title.slice(0, 200),
+                resource_url: resource_url.slice(0, 500),
+                why: why.slice(0, 1000),
+                format_guess: format_guess.slice(0, 100),
+                notes: notes.slice(0, 1000),
+              },
+            });
+            core.info("Dispatched suggestion_received to bharati055/aiplaybook");

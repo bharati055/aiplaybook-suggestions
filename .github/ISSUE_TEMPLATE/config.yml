@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: aiplaybook.dev
+    url: https://aiplaybook.dev
+    about: The catalog site (suggestions stay on this repo’s issue form).
